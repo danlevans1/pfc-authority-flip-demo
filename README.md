@@ -17,6 +17,33 @@ python run_demo.py
 python verify_replay.py
 ```
 
+## Two-process + attested-clock demo (hardened)
+
+The original demo above runs in a single trusted process. The hardened demo
+runs the same authority-flip scenario across a real process boundary, with the
+signing key held only by the mediator and time anchored by a separate clock
+authority:
+
+```bash
+python run_two_process_demo.py
+```
+
+This spawns three processes — an **agent** (holds no key, proposes the $12.4M
+intent), a **mediator/signer** (sole holder of the Ed25519 signing key,
+evaluates policy, signs chained receipts), and a **clock authority** (holds a
+separate key, issues signed monotonic time anchors). It shows the authority
+flip, demonstrates that a malicious agent self-signing an `ALLOW` is rejected,
+exports an offline evidence bundle, and re-validates it with a standalone
+verifier that imports none of the engine internals:
+
+```bash
+python verify_bundle.py --bundle .pfc_hardened/bundles/evidence_bundle.json \
+  --expect-signer-fingerprint <fingerprint> --expect-clock-fingerprint <fingerprint>
+```
+
+See `HARDENING_NOTES.md` for why this is credible and what it still does not
+prove.
+
 ```mermaid
 flowchart LR
     A[AI Agent Request] --> B[PFC Policy Runtime]
@@ -63,17 +90,56 @@ The signed receipt makes the decision deterministic, portable, and replayable of
 - Ed25519 signature over UTF-8 bytes of `decision_hash`.
 - Replay verifier recomputes hashes and checks signature integrity.
 
-## Threat Model (Demo Scope)
+## Threat Model
 
-This demo assumes:
-- The runtime process/host is trusted
-- The signing key is local to the demo runtime
-- Policy and request inputs are well-formed JSON
+### Now in scope (closed and tested)
 
-Out of scope (production hardening):
-- Host compromise or key exfiltration
-- HSM/KMS-backed key custody
-- Cross-language canonicalization equivalence
+- **The agent cannot forge an authorization.** The agent process holds no
+  signing key; a separate mediator/signer process is the sole key holder.
+  A malicious agent that self-signs a receipt is rejected by any verifier that
+  pins the mediator's fingerprint.
+- **Backdating is detected.** Each receipt binds a time anchor signed by a
+  separate clock authority plus a strictly increasing sequence number. A
+  receipt whose `issued_at` predates its predecessor, or whose counter is
+  rewound, fails the audit.
+- **The receipt chain is tamper-evident.** Receipts are hash-chained; editing
+  any past receipt breaks verification of every later receipt.
+- **Evidence is independently verifiable.** The offline bundle is validated by
+  a standalone verifier with zero network calls and no engine imports.
+- **Key identity is pinned.** Verification checks *which* key signed (key-id +
+  fingerprint) and supports key rotation.
+
+### Property → threat mapping
+
+| Hardened property | Threat it closes | Where |
+|---|---|---|
+| Two-process key separation (agent has no key) | Compromised/malicious agent mints its own approval | `pfc_hardened/mediator.py`, `agent.py`; `AgentForgeTests` |
+| Clock authority signs anchors; mediator cannot mint time | Compromised enforcement point fabricates a timestamp | `pfc_hardened/clock_authority.py`; `BackdatingClosureTests` |
+| Monotonic sequence + non-decreasing `issued_at` | Backdating / rewinding / reordering receipts | `pfc_hardened/audit.py`; `test_backdated_*`, `test_rewound_*` |
+| Freshness window check | Replaying a stale receipt as current | `audit.py`; `test_stale_receipt_*` |
+| Hash-chained append-only ledger | Silent edit/removal of a past receipt | `pfc_hardened/ledger.py`; `LedgerTamperTests` |
+| Key-id / fingerprint pinning + rotation | Accepting a receipt from the wrong/old key | `pfc_hardened/custody.py`; `RotationPinningTests` |
+| Standalone offline bundle verifier | Having to trust the producing system to check it | `verify_bundle.py`; `StandaloneVerifierTests` |
+
+### What this still does NOT prove (out of scope)
+
+- **Real wall-clock time.** The clock authority is a *local, simulated* time
+  source, not a real external timestamping authority (RFC 3161 TSA / Roughtime).
+  The demo proves monotonicity and separation of the time key, not
+  correspondence to true time.
+- **Clock-key or signer-key compromise.** If the clock authority's key is
+  stolen, backdating is again possible; if the signer key is stolen, forgery is
+  again possible. Separation raises the bar; it does not remove key custody as a
+  trust root.
+- **Production key custody.** The shipped `LocalDevKeyCustody` holds raw keys in
+  process memory and is labelled unsafe. The `KmsKeyCustody` seam is documented
+  but intentionally not wired — doing so needs real credentials a public demo
+  must not carry.
+- **Host compromise of the mediator.** A fully compromised mediator host can
+  still refuse service or sign within-policy decisions; the demo bounds
+  *backdating and forgery*, not availability or insider misuse of a valid key.
+- **Cross-language canonicalization equivalence**, and the original assumption
+  that policy/request inputs are well-formed JSON.
 
 ## Run in under a minute
 
@@ -151,6 +217,11 @@ python -m pip install --no-index --find-links vendor -r requirements.txt
 - `run_demo.py`: runs scenario, writes artifact, runs replay verification
 - `verify_replay.py`: replay + signature checks with PASS/FAIL exit status
 - `tests/test_replay.py`: blocked-path and allow-path tests
+- `run_two_process_demo.py`: hardened agent/mediator/clock demo across processes
+- `verify_bundle.py`: standalone offline bundle verifier (no engine imports, no network)
+- `pfc_hardened/`: two-process split, attested clock, KeyCustody seam, hash-chained ledger, auditor, bundle
+- `tests/test_hardened.py`: adversarial tests (agent-forge, backdating, rewind, stale, chain tamper, rotation)
+- `HARDENING_NOTES.md`: reviewer-facing rationale and explicit non-claims
 
 ## 10,000 Stability Run
 
