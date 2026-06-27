@@ -83,10 +83,19 @@ class ClockSubprocess:
             self._rpc({"cmd": "shutdown"})
         except Exception:
             pass
+        for stream in (self._proc.stdin, self._proc.stdout):
+            try:
+                if stream is not None:
+                    stream.close()
+            except Exception:
+                pass
         try:
-            self._proc.terminate()
+            self._proc.wait(timeout=5)
         except Exception:
-            pass
+            try:
+                self._proc.kill()
+            except Exception:
+                pass
 
 
 class Mediator:
