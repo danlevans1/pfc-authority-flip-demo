@@ -31,3 +31,6 @@ pfc_scale/milestones/*.tar.gz
 pfc_scale/milestones/**/*.tar.gz
 pfc_scale/milestones/**/receipts.jsonl
 pfc_scale/milestones/**/decisions.jsonl
+
+# --- hardened two-process demo runtime outputs ---
+.pfc_hardened/

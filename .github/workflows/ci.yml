@@ -22,13 +22,21 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+        # Core demo needs only `cryptography`. The pfc_scale unit tests import
+        # redis/fastapi/requests at module load (they run against fakes, not a
+        # live server), so install those too to keep `python -m unittest` green.
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r pfc_scale/requirements.txt
 
       - name: Run unit tests
         run: python -m unittest
 
-      - name: Run demo
+      - name: Run original single-process demo
         run: python run_demo.py
 
       - name: Verify replay artifact
         run: python verify_replay.py
+
+      - name: Run two-process attested-clock demo
+        run: python run_two_process_demo.py

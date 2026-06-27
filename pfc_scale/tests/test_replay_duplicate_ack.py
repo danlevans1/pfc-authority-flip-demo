@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 import uuid
@@ -111,7 +112,7 @@ class ReplayDuplicateAckTests(unittest.TestCase):
             )
 
             proc = subprocess.run(
-                ["./.venv/bin/python", "scripts/replay_check.py", "--ledger-dir", str(ledger_dir), "--sample-size", "200"],
+                [sys.executable, "scripts/replay_check.py", "--ledger-dir", str(ledger_dir), "--sample-size", "200"],
                 cwd=Path(__file__).resolve().parents[2],
                 capture_output=True,
                 text=True,
@@ -244,7 +245,7 @@ class ReplayDuplicateAckTests(unittest.TestCase):
             )
 
             proc = subprocess.run(
-                ["./.venv/bin/python", "scripts/replay_check.py", "--ledger-dir", str(ledger_dir), "--run-id", run_a, "--sample-size", "200"],
+                [sys.executable, "scripts/replay_check.py", "--ledger-dir", str(ledger_dir), "--run-id", run_a, "--sample-size", "200"],
                 cwd=Path(__file__).resolve().parents[2],
                 capture_output=True,
                 text=True,
@@ -371,7 +372,7 @@ class ReplayDuplicateAckTests(unittest.TestCase):
             )
 
             proc = subprocess.run(
-                ["./.venv/bin/python", "scripts/replay_check.py", "--ledger-dir", str(ledger_dir), "--run-id", run_a, "--sample-size", "200"],
+                [sys.executable, "scripts/replay_check.py", "--ledger-dir", str(ledger_dir), "--run-id", run_a, "--sample-size", "200"],
                 cwd=Path(__file__).resolve().parents[2],
                 capture_output=True,
                 text=True,
