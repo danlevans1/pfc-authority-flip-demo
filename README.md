@@ -42,7 +42,9 @@ python verify_bundle.py --bundle .pfc_hardened/bundles/evidence_bundle.json \
 ```
 
 See `HARDENING_NOTES.md` for why this is credible and what it still does not
-prove.
+prove, and `DIFFERENTIATION.md` for PFC's distinguishing property —
+credential starvation (the agent holds no key and cannot self-authorize),
+proved against an actively cheating agent in `tests/test_credential_starvation.py`.
 
 ```mermaid
 flowchart LR
@@ -221,7 +223,9 @@ python -m pip install --no-index --find-links vendor -r requirements.txt
 - `verify_bundle.py`: standalone offline bundle verifier (no engine imports, no network)
 - `pfc_hardened/`: two-process split, attested clock, KeyCustody seam, hash-chained ledger, auditor, bundle
 - `tests/test_hardened.py`: adversarial tests (agent-forge, backdating, rewind, stale, chain tamper, rotation)
+- `tests/test_credential_starvation.py`: adversarial tests for credential starvation (self-signed forgery, replay out of context, mediator refuses a violating request, mediator-side enforcement)
 - `HARDENING_NOTES.md`: reviewer-facing rationale and explicit non-claims
+- `DIFFERENTIATION.md`: PFC's distinguishing property (credential starvation) and a fair contrast with the delegation-receipt model
 
 ## 10,000 Stability Run
 

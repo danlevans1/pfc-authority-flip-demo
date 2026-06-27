@@ -8,7 +8,8 @@ assert *which* property caught a given attack. The standalone verifier
 Failure codes:
   KEY_NOT_PINNED, FINGERPRINT_MISMATCH, SIG_INVALID, RECEIPT_HASH_MISMATCH,
   CLOCK_NOT_PINNED, CLOCK_SIG_INVALID, ANCHOR_BINDING_MISMATCH,
-  CHAIN_BROKEN, SEQ_REWOUND, BACKDATED, DECISION_MISMATCH, STALE
+  CHAIN_BROKEN, SEQ_REWOUND, BACKDATED, DECISION_MISMATCH, STALE,
+  CONTEXT_MISMATCH
 """
 from __future__ import annotations
 
@@ -165,3 +166,41 @@ def verify_chain(
 
 def failure_codes(checks: list[Check]) -> set[str]:
     return {c.code for c in checks if not c.ok}
+
+
+def receipt_authorizes(
+    receipt: dict[str, Any],
+    attempted_request: dict[str, Any],
+    pinned: dict[str, Any],
+    policy: Optional[dict[str, Any]] = None,
+) -> tuple[bool, list[Check]]:
+    """Does ``receipt`` authorize the SPECIFIC action in ``attempted_request``?
+
+    A mediator receipt is bound, via the signature over ``signed_body``, to the
+    exact request it was issued for. Re-presenting a genuine receipt to cover a
+    *different* action is the "bearer token" attack: re-pointing a valid
+    approval at a request it was never issued for.
+
+    This catches it two ways at once:
+
+      * the receipt must fully verify as a one-link chain (so an edited request
+        is caught by the mediator signature -> ``SIG_INVALID``), and
+      * the receipt's bound request must equal the action actually being
+        attempted (so an *unedited* genuine receipt replayed for another action
+        is caught here -> ``CONTEXT_MISMATCH``).
+
+    Either failure means the receipt does not authorize this action. The agent
+    cannot satisfy both without the mediator key, which it does not hold.
+    """
+    ok, checks = verify_chain([receipt], pinned, policy=policy)
+    bound_request = receipt.get("request")
+    context_ok = bound_request == attempted_request
+    checks.append(
+        Check(
+            "receipt bound to attempted action",
+            context_ok,
+            "OK" if context_ok else "CONTEXT_MISMATCH",
+            "" if context_ok else "receipt was issued for a different request",
+        )
+    )
+    return (ok and context_ok), checks
