@@ -1,1 +1,16 @@
-cryptography>=41.0.0
+# --- pfc-core engine dependency (delegation-chain receipts, NFC+JCS) ---
+# The authority-flip demo produces real pfc-core delegation-chain receipts and
+# verifies them with pfc-core's own verifier and its engine-INDEPENDENT
+# standalone verifier.  The demo conforms TO the engine.
+#
+# pfc-core is a PRIVATE repo, so this pins it by git+ssh to a fixed tag for
+# reproducibility.  Installing this requires SSH access to the private repo.
+# pfc-core pulls its own deps (pynacl, jcs==0.2.1) — the demo needs nothing else.
+pfc-core @ git+ssh://git@github.com/danlevans1/pfc-core@v0.5.0-phase4
+#
+# Local dev loop (editable, no network/SSH on each install) — use INSTEAD of the
+# line above while co-developing the engine and demo:
+#     pip install -e ../pfc-core
+#
+# NOTE: the separate pfc_scale/ demo has its own pfc_scale/requirements.txt
+# (FastAPI/Redis/cryptography) and is unaffected by this file.
