@@ -1,1 +1,16 @@
+# Legacy single-/two-process demo (flat stable_json receipts) still uses cryptography.
+# Retained while the engine-cutover path is built alongside it (Phase 5).
 cryptography>=41.0.0
+
+# --- Phase 5: pfc-core engine dependency (delegation-chain receipts, NFC+JCS) ---
+# The demo conforms TO the engine: it produces real pfc-core delegation-chain
+# receipts and verifies them with pfc-core's own (and standalone) verifier.
+#
+# pfc-core is a PRIVATE repo, so this pins it by git+ssh to a fixed tag for
+# reproducibility. Installing this requires SSH access to the private repo.
+pfc-core @ git+ssh://git@github.com/danlevans1/pfc-core@v0.5.0-phase4
+#
+# Local dev loop (editable, no network/SSH on each install) — use INSTEAD of the
+# line above while co-developing the engine and demo:
+#     pip install -e ../pfc-core
+# pfc-core pulls its own deps (pynacl, jcs==0.2.1).
