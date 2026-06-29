@@ -160,9 +160,21 @@ def prove_parity(*, allow_case: bool = False) -> dict[str, Any]:
     }
 
 
+def _legacy_stable_json(obj: Any) -> str:
+    """The RETIRED legacy canonical form, inlined here for the honest contrast.
+
+    This is exactly what the deleted ``pfc_hardened.canon.stable_json`` did:
+    json.dumps with sorted keys, compact separators, ensure_ascii=False — i.e.
+    NOT RFC 8785 JCS (no number normalization, no NFC).  Kept as a one-liner so
+    this contrast survives the removal of the legacy demo without depending on it.
+    """
+    import json
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
 def legacy_canon_contrast() -> dict[str, Any]:
     """Truthful old-vs-new canonicalization contrast on the actual receipt + edge cases."""
-    from pfc_hardened.canon import stable_json
+    stable_json = _legacy_stable_json
 
     ch = scenario.build_chain(allow_case=False)
     body = ch.boundary.to_signing_dict()

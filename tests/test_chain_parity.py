@@ -5,8 +5,9 @@ produces is byte-for-byte identical to the equivalent engine-produced receipt,
 and both verify under the engine's standalone verifier
 (``pfc_core.standalone.verify_bundle``).
 
-These tests exercise the NEW ``pfc_chain`` path only; the legacy ``pfc_hardened``
-tests are untouched and still pass.
+These tests are the demo's suite after the Phase 5 cutover: the legacy
+``pfc_hardened`` / ``pfc_engine`` demo and its tests have been removed, and the
+authority-flip scenario now runs entirely on the pfc-core engine.
 """
 from __future__ import annotations
 

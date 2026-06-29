@@ -8,10 +8,11 @@ using pfc-core's NFC+JCS canonicalization, its KeyCustody/crypto (nacl/hex), and
 its types, then verifies them with BOTH the engine verifier and the
 engine-INDEPENDENT standalone verifier (``pfc_core.standalone.verify_bundle``).
 
-It is built ALONGSIDE the legacy ``pfc_hardened`` / ``pfc_engine`` demo, which is
-left intact.  The same logical authority-flip decision (a trading agent asks for
-$12.4M exposure while policy caps at $500K) is the scenario; here it is modeled
-as a delegated action that the enforcement point BLOCKS at the boundary.
+It REPLACES the demo's former bespoke ``pfc_hardened`` / ``pfc_engine`` path
+(Phase 5 cutover, 2026-06).  The same logical authority-flip decision (a trading
+agent asks for $12.4M exposure while policy caps at $500K) is the scenario; here
+it is modeled as a delegated action that the enforcement point BLOCKS at the
+boundary.
 
 The defining property this package proves: a demo-produced receipt for the
 authority-flip decision is byte-for-byte identical to the equivalent
